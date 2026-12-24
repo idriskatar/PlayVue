@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../core/m3u_parser.dart';
+import '../core/util.dart';
 import '../state/app_state.dart';
 import 'record_sheet.dart';
 
@@ -28,6 +29,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _buffering = true;
   String? _err;
   BoxFit _fit = BoxFit.contain;
+  Duration _pos = Duration.zero;
+  Duration _dur = Duration.zero;
+  double? _dragMs;
   Timer? _hide;
   final List<StreamSubscription> _subs = [];
 
@@ -45,6 +49,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _subs.add(_player.stream.error.listen((e) {
       if (mounted) setState(() => _err = e);
     }));
+    if (_isFile) {
+      _subs.add(_player.stream.position.listen((p) {
+        if (mounted && _dragMs == null) setState(() => _pos = p);
+      }));
+      _subs.add(_player.stream.duration.listen((d) {
+        if (mounted) setState(() => _dur = d);
+      }));
+    }
     _open();
     _autoHide();
   }
@@ -52,8 +64,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _open() {
     _err = null;
     _buffering = true;
+    _pos = Duration.zero;
+    _dur = Duration.zero;
+    _dragMs = null;
     _player.open(Media(_ch.url,
         httpHeaders: _ch.headers.isEmpty ? null : _ch.headers));
+  }
+
+  void _seekBy(Duration delta) {
+    final maxMs = _dur.inMilliseconds;
+    final targetMs = (_pos.inMilliseconds + delta.inMilliseconds)
+        .clamp(0, maxMs > 0 ? maxMs : 1 << 30);
+    final target = Duration(milliseconds: targetMs);
+    setState(() => _pos = target);
+    _player.seek(target);
+    _autoHide();
   }
 
   void _autoHide() {
@@ -171,10 +196,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       ),
                     ]),
                     const Spacer(),
+                    if (_isFile) _buildSeekBar(),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        if (!_isFile) ...[
+                        if (_isFile) ...[
+                          IconButton(
+                            iconSize: 34,
+                            tooltip: '10 sn geri',
+                            icon: const Icon(Icons.replay_10),
+                            onPressed: () => _seekBy(const Duration(seconds: -10)),
+                          ),
+                          const SizedBox(width: 8),
+                        ] else ...[
                           IconButton(
                             iconSize: 34,
                             icon: const Icon(Icons.skip_previous),
@@ -193,7 +227,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             },
                           ),
                         ),
-                        if (!_isFile) ...[
+                        if (_isFile) ...[
+                          const SizedBox(width: 8),
+                          IconButton(
+                            iconSize: 34,
+                            tooltip: '10 sn ileri',
+                            icon: const Icon(Icons.forward_10),
+                            onPressed: () => _seekBy(const Duration(seconds: 10)),
+                          ),
+                        ] else ...[
                           IconButton(
                             iconSize: 34,
                             icon: const Icon(Icons.skip_next),
@@ -230,6 +272,48 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ]),
       ),
+    );
+  }
+
+  Widget _buildSeekBar() {
+    final maxMs = _dur.inMilliseconds.toDouble();
+    final curMs = (_dragMs ?? _pos.inMilliseconds.toDouble())
+        .clamp(0.0, maxMs > 0 ? maxMs : 1.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(children: [
+        Text(
+          fmtClock(Duration(milliseconds: curMs.round())),
+          style: const TextStyle(fontSize: 12, color: Colors.white70),
+        ),
+        Expanded(
+          child: Slider(
+            value: curMs,
+            max: maxMs > 0 ? maxMs : 1.0,
+            onChanged: maxMs > 0
+                ? (v) {
+                    _hide?.cancel();
+                    setState(() => _dragMs = v);
+                  }
+                : null,
+            onChangeEnd: maxMs > 0
+                ? (v) {
+                    final target = Duration(milliseconds: v.round());
+                    setState(() {
+                      _pos = target;
+                      _dragMs = null;
+                    });
+                    _player.seek(target);
+                    _autoHide();
+                  }
+                : null,
+          ),
+        ),
+        Text(
+          fmtClock(_dur),
+          style: const TextStyle(fontSize: 12, color: Colors.white70),
+        ),
+      ]),
     );
   }
 }

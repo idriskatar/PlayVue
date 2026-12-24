@@ -22,3 +22,12 @@ String fmtDuration(int seconds) {
   if (h > 0) return '$h sa ${m > 0 ? '$m dk' : ''}'.trim();
   return '$m dk';
 }
+
+String fmtClock(Duration d) {
+  final total = d.inSeconds < 0 ? 0 : d.inSeconds;
+  final h = total ~/ 3600;
+  final m = (total % 3600) ~/ 60;
+  final s = total % 60;
+  if (h > 0) return '$h:${two(m)}:${two(s)}';
+  return '${two(m)}:${two(s)}';
+}

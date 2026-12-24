@@ -36,6 +36,12 @@ jobs:
       - name: Bağımlılıkları indir
         run: flutter pub get
 
+      - name: Statik analiz
+        run: flutter analyze --no-fatal-infos
+
+      - name: Birim testleri
+        run: flutter test
+
       - name: Uygulama simgesini üret
         run: dart run flutter_launcher_icons
 

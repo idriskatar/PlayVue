@@ -48,8 +48,7 @@ App Store / TestFlight için Apple Developer hesabı ve imzalama adımları (ser
 secret'ları) eklenmelidir.
 
 ## Uygulama simgesi
-`assets/icon/icon.png` (1024x1024, PNG) dosyasını kendi simgenle değiştir. Derleme sırasında
-`flutter_launcher_icons` tüm boyutları üretir. Şu an yer tutucu bir simge var.
+`assets/icon/icon.png` (1024x1024, PNG) dosyasını değiştirmek istersen kendi simgenle güncelleyebilirsin. Derleme sırasında `flutter_launcher_icons` tüm boyutları otomatik üretir.
 
 ## Yerelde çalıştırma
 ```
@@ -65,4 +64,3 @@ flutter run
 - Android 12+ için "Tam zamanlı alarm" ve pil optimizasyonu muafiyeti Ayarlar'dan verilmelidir.
 - Kayıtlar Android'de `Android/data/<paket>/files/Movies/PlayVue` altına yazılır (uygulama silinince silinir).
 - Arayüz dili şu an Türkçe.
-- Proje yazılırken derleme ortamı olmadığından ilk Actions çalıştırmasında küçük derleme hataları çıkabilir; log'u paylaşırsan düzeltirim.
